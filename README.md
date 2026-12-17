@@ -1,6 +1,6 @@
 # S'atrauen els iguals? Semblança de personalitat en parelles (TCI-R-67)
 
-| [`00_Referencies.md`](00_Referencies.md) | Referències bibliogràfiques (APA 7). |
+| [`00_Referencies`](00_Referencies.md) | Referències bibliogràfiques (APA 7). |
 
 
 | Fitxer | Contingut |
