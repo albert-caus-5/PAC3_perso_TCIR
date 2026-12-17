@@ -1,5 +1,8 @@
 # S'atrauen els iguals? Semblança de personalitat en parelles (TCI-R-67)
 
+| [`00_Referencies.md`](00_Referencies.md) | Referències bibliogràfiques (APA 7). |
+
+
 | Fitxer | Contingut |
 |---|---|
 | `Raw_questionaire_TCI-R.csv` | Dades anònimes del qüestionari: una fila per persona (83 respostes), amb el codi de parella, el sexe, l'edat, els anys de relació i les respostes a les preguntes 5 a 40. |
