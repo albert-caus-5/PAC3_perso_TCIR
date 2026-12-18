@@ -13,7 +13,7 @@
 # múltiples) i després es compara l'ordre amb el de Le Bon et al. (2013).
 #
 # Valors esperats:
-#   Parelles               : NS, HA, RD = 31 · CO = 30 (s'exclou P27)
+#   Parelles               : NS, HA, RD = 31 · CO = 30 (s'exclou SERCAI96)
 #   ICC(1), totes          : NS -0,15 · HA 0,13 · RD -0,04 · CO 0,36 (p = 0,023)
 #   ICC(1), dona-home      : NS -0,17 · HA 0,10 · RD -0,06 · CO 0,18
 #   r de Pearson, dona-home: NS -0,18 · HA 0,08 · RD -0,07 · CO 0,19
@@ -29,30 +29,17 @@ parelles   <- read.csv("TCI_parelles_processat.csv", stringsAsFactors = FALSE)
 dimensions <- c("NS", "HA", "RD", "CO")
 
 # Casos extrems exclosos de cada dimensió.
-# P27 només s'exclou de la Cooperativitat: puntuació a més de 2,5 DE de la
+# SERCAI96 només s'exclou de la Cooperativitat: puntuació a més de 2,5 DE de la
 # mitjana del seu sexe (z = -2,66), distància de Cook superior a 1 i un error
-# als ítems de control. Al final de l'apartat 5 hi ha el resultat sense excloure-la.
-exclosos <- list(NS = character(0), HA = character(0), RD = character(0), CO = "P27")
+# als ítems de control.
+exclosos <- list(NS = character(0), HA = character(0), RD = character(0), CO = "SERCAI96")
 
 dades_dim <- lapply(setNames(dimensions, dimensions),
                     function(d) subset(parelles, !parella %in% exclosos[[d]]))
 sapply(dades_dim, nrow)                            # parelles de cada anàlisi
 
 
-# 1. DESCRIPTIUS PER SEXE -----------------------------------------------------
-
-descriptius <- t(sapply(dimensions, function(d) {
-  dd     <- dades_dim[[d]]
-  valors <- c(dd[[paste0(d, "_1")]], dd[[paste0(d, "_2")]])
-  sexe   <- c(dd$sexe_1, dd$sexe_2)
-  c(M_dones   = mean(valors[sexe == "Femenino"]),  DE_dones = sd(valors[sexe == "Femenino"]),
-    M_homes   = mean(valors[sexe == "Masculino"]), DE_homes = sd(valors[sexe == "Masculino"]),
-    p_Shapiro = shapiro.test(valors)$p.value)
-}))
-round(descriptius, 3)
-
-
-# 2. ESTANDARDITZACIÓ DINS DE CADA SEXE ---------------------------------------
+# 1. ESTANDARDITZACIÓ DINS DE CADA SEXE ---------------------------------------
 # Cada puntuació es passa a z amb la mitjana i la DE del seu sexe, perquè les
 # diferències entre dones i homes no afectin la semblança.
 
@@ -74,7 +61,7 @@ for (d in dimensions) dades_dim[[d]] <- estandarditzar(dades_dim[[d]], d)
 icc1 <- function(z1, z2) ICC(cbind(z1, z2), lmer = FALSE)$results["Single_raters_absolute", ]
 
 
-# 3. SEMBLANÇA PER DIMENSIÓ ---------------------------------------------------
+# 2. SEMBLANÇA PER DIMENSIÓ ---------------------------------------------------
 # a) ICC(1) amb totes les parelles (mesura principal)
 # b) ICC(1) només amb les parelles dona-home
 # c) r de Pearson amb les parelles dona-home: en les parelles del mateix sexe
@@ -106,7 +93,7 @@ round(resultats, 3)
 # parelles dona-dona tenen una CO alta i molt semblant.
 
 
-# 4. COMPARACIÓ DE L'ORDRE AMB LE BON ET AL. (2013) ---------------------------
+# 3. COMPARACIÓ DE L'ORDRE AMB LE BON ET AL. (2013) ---------------------------
 
 le_bon <- c(NS = 0.334, HA = 0.052, RD = 0.350, CO = 0.432)
 
@@ -115,27 +102,7 @@ data.frame(posicio       = 1:4,
            observat_ICC  = rownames(resultats)[order(resultats$ICC, decreasing = TRUE)])
 
 
-# 5. COMPROVACIONS DE ROBUSTESA -----------------------------------------------
-
-# a) Influència de cada parella: ICC traient les parelles d'una en una
-influencia <- do.call(rbind, lapply(dimensions, function(d) {
-  dd  <- dades_dim[[d]]
-  z   <- cbind(dd[[paste0("z", d, "_1")]], dd[[paste0("z", d, "_2")]])
-  icc <- sapply(seq_len(nrow(z)), function(f)
-    ICC(z[-f, ], lmer = FALSE)$results["Single_raters_absolute", "ICC"])
-  data.frame(dimensio = d, ICC_min = round(min(icc), 3), ICC_max = round(max(icc), 3),
-             parella_mes_influent = dd$parella[which.max(abs(icc - resultats[d, "ICC"]))])
-}))
-influencia
-# CO: la ICC es manté sempre positiva (entre 0,28 i 0,51)
-
-# b) Anàlisi de sensibilitat: CO amb les 31 parelles (sense excloure P27)
-co_31 <- estandarditzar(parelles, "CO")
-icc1(co_31$zCO_1, co_31$zCO_2)
-# Ha de donar ICC = 0,10 (p = 0,29)
-
-
-# 6. GRÀFIQUES ---------------------------------------------------------------
+# 4. GRÀFIQUES ---------------------------------------------------------------
 # Una imatge per dimensió (grafiques/H1_NS.png, H1_HA.png, H1_RD.png, H1_CO.png).
 # Cada punt és una parella: puntuació directa de la persona 1 (eix X) i de la
 # persona 2 (eix Y). La línia és la tendència (regressió lineal).

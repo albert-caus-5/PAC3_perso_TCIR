@@ -8,7 +8,7 @@
 # Pregunta: les parelles que porten més temps juntes s'assemblen més en CO?
 #   Moderadora: anys de relació en dos grups (curta: <= 5 anys; llarga: >= 14 anys)
 #   Mesura principal: diferència de la ICC(1) entre grups, per bootstrap.
-#   Per comparar: diferència de la r de Pearson (parelles dona-home).
+#   Per comparar: diferència de la r de Pearson (parelles dona-home), prova z de Fisher.
 #
 # Valors esperats:
 #   Relació curta : 14 parelles · ICC 0,28 · ICC dona-home -0,28 · r -0,33 (12 parelles)
@@ -27,7 +27,7 @@ parelles <- read.csv("TCI_parelles_processat.csv", stringsAsFactors = FALSE)
 set.seed(2026)                                     # bootstrap reproduïble
 
 # Cas extrem de la Cooperativitat (vegeu 02_hipotesi1.R)
-parelles <- subset(parelles, parella != "P27")
+parelles <- subset(parelles, parella != "SERCAI96")
 nrow(parelles)                                     # 30 parelles
 
 
@@ -38,9 +38,7 @@ parelles$grup <- ifelse(parelles$anys_rel <= 5,  "Curta",
                  ifelse(parelles$anys_rel >= 14, "Llarga", NA))
 stopifnot(!anyNA(parelles$grup))
 
-aggregate(cbind(anys_rel, edat_mitj) ~ grup, data = parelles,
-          FUN = function(x) round(c(mitjana = mean(x), min = min(x), max = max(x)), 1))
-table(parelles$grup, parelles$tipus_parella)
+table(parelles$grup)                               # Curta = 14 · Llarga = 16
 
 # Anys de relació i edat estan molt relacionats: no se'n poden separar els efectes
 cor(parelles$anys_rel, parelles$edat_mitj)         # r = 0,94
@@ -112,18 +110,13 @@ round(c(dif_ICC      = dif_icc(curta, llarga),
         IC_sup       = unname(quantile(boot, .975)),
         p_unilateral = mean(boot <= 0)), 3)
 
-# b) Diferència de r de Pearson (comparació): prova z de Fisher i IC del 95 %
-#    pel mètode de Zou (2007)
+# b) Diferència de r de Pearson (comparació): prova z de Fisher
 r_c <- grups["Curta",  "r"]; n_c <- grups["Curta",  "n_dh"]
 r_l <- grups["Llarga", "r"]; n_l <- grups["Llarga", "n_dh"]
 
 z_dif <- (atanh(r_l) - atanh(r_c)) / sqrt(1 / (n_l - 3) + 1 / (n_c - 3))
-dif_r <- r_l - r_c
-ic_zou <- c(dif_r - sqrt((r_l - grups["Llarga", "r_inf"])^2 + (grups["Curta", "r_sup"] - r_c)^2),
-            dif_r + sqrt((grups["Llarga", "r_sup"] - r_l)^2 + (r_c - grups["Curta", "r_inf"])^2))
 
-round(c(dif_r = dif_r, IC_inf = ic_zou[1], IC_sup = ic_zou[2],
-        z = z_dif, p_unilateral = 1 - pnorm(z_dif)), 3)
+round(c(dif_r = r_l - r_c, z = z_dif, p_unilateral = 1 - pnorm(z_dif)), 3)
 # La diferència de r surt significativa i la d'ICC no: la diferència ve de les
 # dues parelles dona-dona del grup de relació curta, que la r no inclou.
 

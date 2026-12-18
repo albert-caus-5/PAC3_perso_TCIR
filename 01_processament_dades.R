@@ -2,8 +2,9 @@
 # S'ATRAUEN ELS IGUALS? Semblança de personalitat en parelles (TCI-R-67)
 # 01. Depuració i processament de les dades
 #
-# Entrada : dades_TCI-R-67.xlsx         una fila per PERSONA (dades anònimes)
-# Sortida : TCI_parelles_processat.csv  una fila per PARELLA (mostra final)
+# Entrada : 00_Raw_questionaire_TCI-R.csv  exportació original de Microsoft Forms
+#                                           (una fila per PERSONA)
+# Sortida : TCI_parelles_processat.csv     una fila per PARELLA (mostra final)
 #
 # Valors esperats en executar-lo:
 #   83 respostes -> 33 parelles completes (66 persones), 17 persones sense parella
@@ -14,25 +15,43 @@
 
 # 0. PAQUETS ------------------------------------------------------------------
 
-for (p in c("psych", "readxl")) {
-  if (!requireNamespace(p, quietly = TRUE)) install.packages(p)
-}
+if (!requireNamespace("psych", quietly = TRUE)) install.packages("psych")
 library(psych)
-library(readxl)
 
 
-# 1. LECTURA DE LES DADES -----------------------------------------------------
-# Columnes: id_resposta (ordre de resposta), parella (codi anònim P01-P50),
-# sexe, edat, anys_rel (anys de relació) i q5-q40 (preguntes 5 a 40 del
-# qüestionari: 32 ítems del TCI-R-67 i 4 ítems de control).
-# Els codis de parella ja estan corregits i anonimitzats (vegeu el README).
+# 1. LECTURA I SELECCIÓ DE LES DADES ------------------------------------------
 
-dades <- as.data.frame(read_excel("dades_TCI-R-67.xlsx"))
+brut <- read.csv("00_Raw_questionaire_TCI-R.csv",
+                 fileEncoding     = "UTF-8-BOM",   # el fitxer de Forms porta BOM
+                 check.names      = FALSE,
+                 stringsAsFactors = FALSE)
+
+stopifnot(ncol(brut) == 45)                       # 9 columnes inicials + 36 preguntes
+cat("Respostes rebudes:", nrow(brut), "\n")
+
+# Columnes del fitxer de Forms:
+#   1 a 5 = identificador, hores de resposta, correu i nom (no es fan servir)
+#   6 = codi de parella · 7 = sexe · 8 = edat · 9 = anys de relació
+#   10 a 45 = preguntes 5 a 40 del qüestionari (32 ítems del TCI-R-67 + 4 de control)
 items <- paste0("q", 5:40)
 
-stopifnot(identical(names(dades), c("id_resposta", "parella", "sexe", "edat",
-                                    "anys_rel", items)))
-cat("Respostes rebudes:", nrow(dades), "\n")
+dades <- data.frame(
+  id_resposta = seq_len(nrow(brut)),             # ordre en què es va respondre
+  parella     = brut[[6]],
+  sexe        = brut[[7]],
+  edat        = as.numeric(brut[[8]]),
+  anys_rel    = as.numeric(brut[[9]]),
+  brut[, 10:45],
+  stringsAsFactors = FALSE
+)
+names(dades)[6:41] <- items
+
+# Codis de parella: majúscules i sense espais (alguns participants van escriure
+# minúscules) i dues correccions confirmades amb els participants
+dades$parella <- toupper(gsub("\\s", "", dades$parella))
+correccions <- c(SOL27 = "AJS123", MOM33 = "MAM33")
+a_corregir  <- dades$parella %in% names(correccions)
+dades$parella[a_corregir] <- correccions[dades$parella[a_corregir]]
 
 
 # 2. RESPOSTES DE TEXT A VALORS NUMÈRICS (1-5) ---------------------------------
